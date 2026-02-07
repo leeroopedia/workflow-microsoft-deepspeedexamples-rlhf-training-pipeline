@@ -1,0 +1,80 @@
+# Default RLHF Training Pipeline Configuration
+# Modify these values or override via CLI arguments.
+
+# ─── Model ───────────────────────────────────────────────────
+model:
+  actor_model_name_or_path: "facebook/opt-1.3b"
+  critic_model_name_or_path: "facebook/opt-350m"
+
+# ─── Data ────────────────────────────────────────────────────
+data:
+  data_path:
+    - "Dahoas/rm-static"
+  data_split: "2,4,4"            # SFT:Reward:RLHF ratio
+  max_seq_len: 512
+  data_output_path: "./data_cache"
+
+# ─── Step 1: Supervised Fine-Tuning ─────────────────────────
+sft:
+  num_train_epochs: 1
+  learning_rate: 9.65e-6
+  weight_decay: 0.1
+  per_device_train_batch_size: 4
+  per_device_eval_batch_size: 4
+  gradient_accumulation_steps: 1
+  lr_scheduler_type: "cosine"
+  num_warmup_steps: 0
+  seed: 1234
+  zero_stage: 0
+  dtype: "fp16"
+  gradient_checkpointing: false
+  offload: false
+  lora_dim: 0
+  output_dir: "./output/step1_sft"
+
+# ─── Step 2: Reward Model Training ──────────────────────────
+reward:
+  num_train_epochs: 1
+  learning_rate: 5e-5
+  weight_decay: 0.1
+  per_device_train_batch_size: 4
+  per_device_eval_batch_size: 4
+  gradient_accumulation_steps: 1
+  lr_scheduler_type: "cosine"
+  num_warmup_steps: 0
+  num_padding_at_beginning: 1   # OPT models pad at start
+  seed: 1234
+  zero_stage: 0
+  dtype: "fp16"
+  gradient_checkpointing: false
+  offload: false
+  lora_dim: 0
+  output_dir: "./output/step2_reward"
+
+# ─── Step 3: RLHF / PPO Training ────────────────────────────
+rlhf:
+  num_train_epochs: 1
+  max_answer_seq_len: 256
+  actor_learning_rate: 9.65e-6
+  critic_learning_rate: 5e-6
+  actor_weight_decay: 0.1
+  critic_weight_decay: 0.1
+  per_device_training_batch_size: 2
+  per_device_mini_train_batch_size: 2
+  ppo_epochs: 1
+  generation_batches: 1
+  gradient_accumulation_steps: 1
+  gradient_accumulation_steps_actor: 1
+  actor_zero_stage: 0
+  critic_zero_stage: 0
+  num_warmup_steps: 100
+  lr_scheduler_type: "cosine"
+  dtype: "fp16"
+  seed: 1234
+  enable_hybrid_engine: false
+  offload: false
+  offload_reference_model: false
+  offload_reward_model: false
+  actor_lora_dim: 0
+  critic_lora_dim: 0
+  output_dir: "./output/step3_rlhf"
